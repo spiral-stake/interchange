@@ -22,7 +22,19 @@ const payout =
     : "Not published";
 ---
 
-<tr class="row" style={`animation-delay: ${delayMs}ms`}>
+<tr
+  class="row"
+  style={`animation-delay: ${delayMs}ms`}
+  data-name={p.name}
+  data-region={p.userGeo.join(",")}
+  data-trigger={p.trigger}
+  data-speed={p.payoutSpeed}
+  data-kyc={p.kycRequired === null ? "" : String(p.kycRequired)}
+  data-custody={p.custody}
+  data-payout={p.payoutUsd}
+  data-steps={p.steps}
+  data-checked={p.lastChecked}
+>
   <td class="cell cell--program" data-label="Program">
     <input type="checkbox" id={toggleId} class="row__toggle" aria-controls={detailId} />
     <label for={toggleId} class="row__label">
