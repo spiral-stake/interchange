@@ -31,7 +31,10 @@ const isVerified = status === "verified";
 
   .badge--live {
     background: var(--live-soft);
-    color: var(--live);
+    /* var(--live) alone is 4.37:1 on live-soft, just under WCAG AA's 4.5:1 for
+       10px text; mixing in a touch of black clears the bar without a visible
+       color shift. */
+    color: color-mix(in srgb, var(--live) 95%, black);
   }
   .badge--live .badge__dot {
     background: var(--live);
@@ -39,7 +42,7 @@ const isVerified = status === "verified";
 
   .badge--gap {
     background: var(--gap-soft);
-    color: var(--gap);
+    color: color-mix(in srgb, var(--gap) 95%, black);
   }
   .badge--gap .badge__dot {
     background: var(--gap);

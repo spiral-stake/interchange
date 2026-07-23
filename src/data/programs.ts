@@ -106,7 +106,7 @@ export const programs: Program[] = [
     payoutUsd: null,
     payoutStructure: "1% of referred user's qualifying transactions",
     payoutCap: "$250/month (One Card), $1,000/month (Platinum)",
-    tiers: "One Card and Platinum card tiers; Platinum unlocks the higher monthly cap",
+    tiers: "One Card and Platinum card tiers; Platinum has the higher monthly cap",
 
     trigger: "spend",
     triggerText: "Referred user's qualifying transactions, for up to three months from card activation",
