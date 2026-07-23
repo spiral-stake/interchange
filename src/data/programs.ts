@@ -3,6 +3,28 @@ export type Trigger = "signup" | "kyc" | "activation" | "spend" | "volume";
 export type PayoutSpeed = "instant" | "weekly" | "monthly" | "net30" | "unknown";
 export type Custody = "custodial" | "non-custodial" | "hybrid";
 
+export const triggerLabels: Record<Trigger, string> = {
+  signup: "Signup",
+  kyc: "KYC",
+  activation: "Card activation",
+  spend: "Qualifying spend",
+  volume: "Referred volume",
+};
+
+export const payoutSpeedLabels: Record<PayoutSpeed, string> = {
+  instant: "Instant",
+  weekly: "Weekly",
+  monthly: "Monthly",
+  net30: "Net 30",
+  unknown: "Not published",
+};
+
+export const custodyLabels: Record<Custody, string> = {
+  custodial: "Custodial",
+  "non-custodial": "Non-custodial",
+  hybrid: "Hybrid",
+};
+
 /**
  * Fields beyond slug/name/status/userGeo are nullable throughout: an
  * unverified program is seeded with only what's publicly obvious (name,

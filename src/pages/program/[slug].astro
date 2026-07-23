@@ -3,7 +3,7 @@ import Base from "../../layouts/Base.astro";
 import Badge from "../../components/Badge.astro";
 import PayoutFigure from "../../components/PayoutFigure.astro";
 import FrictionMeter from "../../components/FrictionMeter.astro";
-import { programs, type Program } from "../../data/programs";
+import { programs, type Program, payoutSpeedLabels, custodyLabels } from "../../data/programs";
 
 export function getStaticPaths() {
   return programs.map((program) => ({
@@ -62,16 +62,14 @@ const breadcrumbLd = {
 };
 
 const paysOn = p.triggerText ?? "Not published";
-const custodyLabel: Record<string, string> = {
-  custodial: "Custodial",
-  "non-custodial": "Non-custodial",
-  hybrid: "Hybrid",
-};
+
+// Guards against "</script>" in a future prose field (notes, exclusions) breaking out of the tag.
+const toLdJson = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c");
 ---
 
 <Base title={title} description={description}>
-  <script type="application/ld+json" set:html={JSON.stringify(serviceLd)} is:inline />
-  <script type="application/ld+json" set:html={JSON.stringify(breadcrumbLd)} is:inline />
+  <script type="application/ld+json" set:html={toLdJson(serviceLd)} is:inline />
+  <script type="application/ld+json" set:html={toLdJson(breadcrumbLd)} is:inline />
 
   <article class="wrap profile">
     <a href="/" class="profile__back label-mono">← All programs</a>
@@ -123,7 +121,9 @@ const custodyLabel: Record<string, string> = {
       <section class="profile__block">
         <span class="label-mono">Payout</span>
         <p class="profile__note">
-          {p.payoutSpeed && p.payoutSpeed !== "unknown" ? p.payoutSpeed : "Speed not published"}
+          {p.payoutSpeed && p.payoutSpeed !== "unknown"
+            ? payoutSpeedLabels[p.payoutSpeed]
+            : "Speed not published"}
         </p>
         <p class="profile__note">{p.payoutCurrency ?? "Not published"}</p>
         <p class="profile__note">Minimum: {p.payoutMinimum ?? "Not published"}</p>
@@ -131,7 +131,7 @@ const custodyLabel: Record<string, string> = {
 
       <section class="profile__block">
         <span class="label-mono">Context</span>
-        <p class="profile__note">Custody: {p.custody ? custodyLabel[p.custody] : "Not published"}</p>
+        <p class="profile__note">Custody: {p.custody ? custodyLabels[p.custody] : "Not published"}</p>
         {p.minBalance && <p class="profile__note">Minimum balance: {p.minBalance}</p>}
         {p.cardOffer && <p class="profile__note">{p.cardOffer}</p>}
         {p.exclusions && <p class="profile__note">Excludes: {p.exclusions}</p>}
