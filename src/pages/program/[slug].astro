@@ -1,0 +1,305 @@
+---
+import Base from "../../layouts/Base.astro";
+import Badge from "../../components/Badge.astro";
+import PayoutFigure from "../../components/PayoutFigure.astro";
+import FrictionMeter from "../../components/FrictionMeter.astro";
+import { programs, type Program } from "../../data/programs";
+
+export function getStaticPaths() {
+  return programs.map((program) => ({
+    params: { slug: program.slug },
+    props: { program },
+  }));
+}
+
+interface Props {
+  program: Program;
+}
+
+const { program: p } = Astro.props;
+
+const title = `${p.name} referral program — Interchange`;
+const description = (() => {
+  if (p.payoutUsd !== null) {
+    const usd = p.payoutUsd.toLocaleString("en-US", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: p.payoutUsd >= 100 ? 0 : 2,
+    });
+    return `${p.name} pays ${usd} per referral. ${p.triggerText ?? ""}`.trim();
+  }
+  if (p.payoutStructure) {
+    return `${p.name}: ${p.payoutStructure}.${p.stepsText ? ` Steps to money: ${p.stepsText}.` : ""}`;
+  }
+  return `${p.name} referral program on Interchange — payout terms not yet published.`;
+})();
+
+const serviceLd = {
+  "@context": "https://schema.org",
+  "@type": "Service",
+  name: `${p.name} referral program`,
+  serviceType: "Referral and affiliate program",
+  provider: {
+    "@type": "Organization",
+    name: p.name,
+    ...(p.url ? { url: p.url } : {}),
+  },
+  ...(p.userGeo.length > 0 ? { areaServed: p.userGeo } : {}),
+  offers: {
+    "@type": "Offer",
+    description: p.payoutStructure ?? "Payout structure not published",
+    ...(p.payoutUsd !== null ? { price: p.payoutUsd, priceCurrency: "USD" } : {}),
+  },
+};
+
+const breadcrumbLd = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Interchange", item: "/" },
+    { "@type": "ListItem", position: 2, name: p.name, item: `/program/${p.slug}` },
+  ],
+};
+
+const paysOn = p.triggerText ?? "Not published";
+const custodyLabel: Record<string, string> = {
+  custodial: "Custodial",
+  "non-custodial": "Non-custodial",
+  hybrid: "Hybrid",
+};
+---
+
+<Base title={title} description={description}>
+  <script type="application/ld+json" set:html={JSON.stringify(serviceLd)} is:inline />
+  <script type="application/ld+json" set:html={JSON.stringify(breadcrumbLd)} is:inline />
+
+  <article class="wrap profile">
+    <a href="/" class="profile__back label-mono">← All programs</a>
+
+    <header class="profile__header">
+      <h1 class="profile__name">{p.name}</h1>
+      <Badge status={p.status} />
+    </header>
+
+    <p class="profile__dek">{paysOn}</p>
+
+    <div class="profile__grid">
+      <section class="profile__block profile__block--payout">
+        <span class="label-mono">Per referral</span>
+        <PayoutFigure payoutUsd={p.payoutUsd} payoutStructure={p.payoutStructure} />
+        {p.payoutCap && <p class="profile__note">Cap: {p.payoutCap}</p>}
+        {p.tiers && <p class="profile__note">{p.tiers}</p>}
+      </section>
+
+      <section class="profile__block">
+        <span class="label-mono">Steps to money</span>
+        <FrictionMeter steps={p.steps} stepsText={p.stepsText} />
+      </section>
+
+      <section class="profile__block">
+        <span class="label-mono">Who can sign up</span>
+        <p class="profile__note">
+          Referred user: {p.userGeo.length > 0 ? p.userGeo.join(", ") : "Not published"}
+        </p>
+        <p class="profile__note">
+          Affiliate payout: {p.payoutGeo.length > 0 ? p.payoutGeo.join(", ") : "Not published"}
+        </p>
+        <p class="profile__note">
+          {p.kycRequired === null
+            ? "KYC requirement not published"
+            : p.kycRequired
+              ? "KYC required"
+              : "No KYC required"}
+        </p>
+        {p.geoText && <p class="profile__note">{p.geoText}</p>}
+      </section>
+
+      <section class="profile__block">
+        <span class="label-mono">Attribution</span>
+        <p class="profile__note">{p.attributionMethod ?? "Not published"}</p>
+        <p class="profile__note">{p.attributionWindow ?? "Not published"}</p>
+      </section>
+
+      <section class="profile__block">
+        <span class="label-mono">Payout</span>
+        <p class="profile__note">
+          {p.payoutSpeed && p.payoutSpeed !== "unknown" ? p.payoutSpeed : "Speed not published"}
+        </p>
+        <p class="profile__note">{p.payoutCurrency ?? "Not published"}</p>
+        <p class="profile__note">Minimum: {p.payoutMinimum ?? "Not published"}</p>
+      </section>
+
+      <section class="profile__block">
+        <span class="label-mono">Context</span>
+        <p class="profile__note">Custody: {p.custody ? custodyLabel[p.custody] : "Not published"}</p>
+        {p.minBalance && <p class="profile__note">Minimum balance: {p.minBalance}</p>}
+        {p.cardOffer && <p class="profile__note">{p.cardOffer}</p>}
+        {p.exclusions && <p class="profile__note">Excludes: {p.exclusions}</p>}
+        {p.notes && <p class="profile__note">{p.notes}</p>}
+      </section>
+    </div>
+
+    <div class="profile__footer">
+      <div class="profile__source">
+        {p.sourceLabel ? (
+          <>
+            <span class="label-mono">Source</span>
+            <a href={p.sourceUrl ?? "#"}>{p.sourceLabel}</a>
+            {p.lastChecked && <span class="profile__checked">Checked {p.lastChecked}</span>}
+          </>
+        ) : (
+          <span class="profile__unverified-note">
+            No public terms page identified yet. Know one? <a href="/submit">Submit it</a>.
+          </span>
+        )}
+      </div>
+      {p.url && (
+        <a class="profile__cta" href={p.url}>
+          Go to {p.name} →
+        </a>
+      )}
+    </div>
+  </article>
+</Base>
+
+<style>
+  .profile {
+    padding-block: var(--space-6) var(--space-8);
+  }
+
+  .profile__back {
+    display: inline-block;
+    text-decoration: none;
+    margin-bottom: var(--space-5);
+  }
+
+  .profile__back:hover,
+  .profile__back:focus-visible {
+    color: var(--signal);
+  }
+
+  .profile__header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  .profile__name {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(28px, 5vw, 44px);
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .profile__dek {
+    margin-top: var(--space-2);
+    max-width: 60ch;
+    color: var(--ink-soft);
+  }
+
+  .profile__grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-5);
+    margin-top: var(--space-6);
+    padding: var(--space-5);
+    background: var(--paper-2);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+
+  .profile__block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .profile__block--payout {
+    grid-column: span 3;
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .profile__note {
+    font-size: 14px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+
+  .profile__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+    margin-top: var(--space-5);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--rule);
+  }
+
+  .profile__source {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    font-size: 14px;
+    flex-wrap: wrap;
+  }
+
+  .profile__checked {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  .profile__unverified-note {
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+
+  .profile__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--paper);
+    background: var(--ink);
+    border: 1px solid var(--ink);
+    border-radius: var(--radius);
+    padding: 12px 20px;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .profile__cta:hover,
+  .profile__cta:focus-visible {
+    background: var(--signal);
+    border-color: var(--signal);
+  }
+
+  @media (max-width: 860px) {
+    .profile__grid {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .profile__block--payout {
+      grid-column: span 2;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .profile__grid {
+      grid-template-columns: 1fr;
+      padding: var(--space-4);
+    }
+
+    .profile__block--payout {
+      grid-column: span 1;
+    }
+  }
+</style>

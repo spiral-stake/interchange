@@ -78,7 +78,7 @@ export const programs: Program[] = [
 
     userGeo: [],
     payoutGeo: [],
-    geoText: "Not published",
+    geoText: null,
     kycRequired: null,
 
     attributionMethod: "Not published",
@@ -115,7 +115,7 @@ export const programs: Program[] = [
 
     userGeo: [],
     payoutGeo: [],
-    geoText: "Not published",
+    geoText: null,
     kycRequired: true,
 
     attributionMethod: "Not published",
