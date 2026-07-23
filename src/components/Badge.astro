@@ -1,0 +1,47 @@
+---
+interface Props {
+  status: "verified" | "unverified";
+}
+
+const { status } = Astro.props;
+const isVerified = status === "verified";
+---
+
+<span class:list={["badge", "label-mono", isVerified ? "badge--live" : "badge--gap"]}>
+  <span class="badge__dot" aria-hidden="true"></span>
+  {isVerified ? "Verified" : "Unverified"}
+</span>
+
+<style>
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 7px 3px 6px;
+    border-radius: var(--radius);
+    white-space: nowrap;
+  }
+
+  .badge__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .badge--live {
+    background: var(--live-soft);
+    color: var(--live);
+  }
+  .badge--live .badge__dot {
+    background: var(--live);
+  }
+
+  .badge--gap {
+    background: var(--gap-soft);
+    color: var(--gap);
+  }
+  .badge--gap .badge__dot {
+    background: var(--gap);
+  }
+</style>

@@ -1,0 +1,68 @@
+---
+interface Props {
+  steps: 1 | 2 | 3 | 4 | 5 | null;
+  stepsText: string | null;
+  compact?: boolean;
+}
+
+const { steps, stepsText, compact = false } = Astro.props;
+const segments = [1, 2, 3, 4, 5];
+const label =
+  steps !== null
+    ? `${steps} ${steps === 1 ? "step" : "steps"} to money`
+    : "Steps not published";
+---
+
+<div class:list={["friction", { "friction--compact": compact }]}>
+  <div class="friction__meter" role="img" aria-label={label}>
+    {
+      segments.map((n) => (
+        <span
+          class:list={[
+            "friction__segment",
+            steps !== null && n <= steps && "friction__segment--filled",
+          ]}
+        />
+      ))
+    }
+  </div>
+  {!compact && (
+    <p class="friction__path">{stepsText ?? "Not published"}</p>
+  )}
+</div>
+
+<style>
+  .friction {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .friction__meter {
+    display: flex;
+    gap: 3px;
+  }
+
+  .friction__segment {
+    width: 16px;
+    height: 6px;
+    border-radius: 1px;
+    background: var(--rule);
+  }
+
+  .friction--compact .friction__segment {
+    width: 11px;
+    height: 5px;
+  }
+
+  .friction__segment--filled {
+    background: var(--gap);
+  }
+
+  .friction__path {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-soft);
+    max-width: 40ch;
+  }
+</style>

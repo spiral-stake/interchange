@@ -1,0 +1,318 @@
+---
+import type { Program } from "../data/programs";
+import Badge from "./Badge.astro";
+import PayoutFigure from "./PayoutFigure.astro";
+import FrictionMeter from "./FrictionMeter.astro";
+
+interface Props {
+  program: Program;
+  index: number;
+}
+
+const { program: p, index } = Astro.props;
+const toggleId = `expand-${p.slug}`;
+const detailId = `detail-${p.slug}`;
+const delayMs = Math.min(index, 11) * 25;
+
+const paysOn = p.triggerText ?? "Not published";
+const attribution = p.attributionWindow ?? "Not published";
+const payout =
+  p.payoutSpeed && p.payoutSpeed !== "unknown"
+    ? [p.payoutSpeed, p.payoutCurrency].filter(Boolean).join(" · ")
+    : "Not published";
+---
+
+<tr class="row" style={`animation-delay: ${delayMs}ms`}>
+  <td class="cell cell--program" data-label="Program">
+    <input type="checkbox" id={toggleId} class="row__toggle" aria-controls={detailId} />
+    <label for={toggleId} class="row__label">
+      <span class="row__chevron" aria-hidden="true"></span>
+      <span class="row__name">{p.name}</span>
+      <Badge status={p.status} />
+      <span class="visually-hidden">— show full details</span>
+    </label>
+  </td>
+  <td class="cell" data-label="Per referral">
+    <PayoutFigure payoutUsd={p.payoutUsd} payoutStructure={p.payoutStructure} compact />
+  </td>
+  <td class="cell" data-label="Steps to money">
+    <FrictionMeter steps={p.steps} stepsText={p.stepsText} compact />
+  </td>
+  <td class="cell" data-label="Pays on">
+    <span class="cell__text">{paysOn}</span>
+  </td>
+  <td class="cell" data-label="Attribution">
+    <span class="cell__text">{attribution}</span>
+  </td>
+  <td class="cell" data-label="Payout">
+    <span class="cell__text">{payout}</span>
+  </td>
+</tr>
+<tr class="row-detail" id={detailId}>
+  <td class="row-detail__cell" colspan="6">
+    <div class="row-detail__grid">
+      <div class="row-detail__block">
+        <span class="label-mono">Per referral</span>
+        <PayoutFigure payoutUsd={p.payoutUsd} payoutStructure={p.payoutStructure} />
+        {p.payoutCap && <p class="row-detail__note">Cap: {p.payoutCap}</p>}
+        {p.tiers && <p class="row-detail__note">{p.tiers}</p>}
+      </div>
+
+      <div class="row-detail__block">
+        <span class="label-mono">Steps to money</span>
+        <FrictionMeter steps={p.steps} stepsText={p.stepsText} />
+      </div>
+
+      <div class="row-detail__block">
+        <span class="label-mono">Who can sign up</span>
+        <p class="row-detail__note">
+          Referred user: {p.userGeo.length > 0 ? p.userGeo.join(", ") : "Not published"}
+        </p>
+        <p class="row-detail__note">
+          {p.kycRequired === null
+            ? "KYC requirement not published"
+            : p.kycRequired
+              ? "KYC required"
+              : "No KYC required"}
+        </p>
+        {p.geoText && <p class="row-detail__note">{p.geoText}</p>}
+      </div>
+
+      <div class="row-detail__block">
+        <span class="label-mono">Attribution</span>
+        <p class="row-detail__note">{p.attributionMethod ?? "Not published"}</p>
+        <p class="row-detail__note">{p.attributionWindow ?? "Not published"}</p>
+      </div>
+
+      <div class="row-detail__block">
+        <span class="label-mono">Payout</span>
+        <p class="row-detail__note">
+          {p.payoutSpeed && p.payoutSpeed !== "unknown" ? p.payoutSpeed : "Speed not published"}
+        </p>
+        <p class="row-detail__note">{p.payoutCurrency ?? "Not published"}</p>
+        <p class="row-detail__note">Minimum: {p.payoutMinimum ?? "Not published"}</p>
+      </div>
+
+      <div class="row-detail__block">
+        <span class="label-mono">Context</span>
+        <p class="row-detail__note">
+          Custody: {p.custody ?? "Not published"}
+        </p>
+        {p.exclusions && <p class="row-detail__note">Excludes: {p.exclusions}</p>}
+        {p.notes && <p class="row-detail__note">{p.notes}</p>}
+      </div>
+    </div>
+
+    <div class="row-detail__footer">
+      <div class="row-detail__source">
+        {p.sourceLabel ? (
+          <>
+            <span class="label-mono">Source</span>
+            <a href={p.sourceUrl ?? "#"}>{p.sourceLabel}</a>
+            {p.lastChecked && <span class="row-detail__checked">Checked {p.lastChecked}</span>}
+          </>
+        ) : (
+          <span class="row-detail__unverified-note">
+            No public terms page identified yet. Know one? See <a href="/submit">Submit</a>.
+          </span>
+        )}
+      </div>
+      <div class="row-detail__ctas">
+        <a class="row-detail__link" href={`/program/${p.slug}`}>Full profile</a>
+        {p.url && (
+          <a class="row-detail__cta" href={p.url}>Go to program →</a>
+        )}
+      </div>
+    </div>
+  </td>
+</tr>
+
+<style>
+  .row {
+    animation: rowIn 320ms ease-out both;
+  }
+
+  @keyframes rowIn {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .cell {
+    padding: var(--space-3) var(--space-3);
+    border-bottom: 1px solid var(--rule);
+    vertical-align: middle;
+  }
+
+  .row:hover .cell,
+  .row:has(.row__toggle:checked) .cell {
+    background: var(--paper-2);
+  }
+
+  .cell--program {
+    min-width: 200px;
+  }
+
+  .row__toggle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .row__label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    cursor: pointer;
+  }
+
+  .row__toggle:focus-visible + .row__label {
+    outline: 2px solid var(--signal);
+    outline-offset: 3px;
+    border-radius: var(--radius);
+  }
+
+  .row__chevron {
+    width: 9px;
+    height: 9px;
+    border-right: 2px solid var(--ink-soft);
+    border-bottom: 2px solid var(--ink-soft);
+    transform: rotate(-45deg);
+    transition: transform 150ms ease;
+    flex-shrink: 0;
+  }
+
+  .row__toggle:checked + .row__label .row__chevron {
+    transform: rotate(45deg);
+  }
+
+  .row__name {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--ink);
+  }
+
+  .cell__text {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+
+  .row-detail {
+    display: none;
+  }
+
+  .row:has(.row__toggle:checked) + .row-detail {
+    display: table-row;
+  }
+
+  .row-detail__cell {
+    padding: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .row-detail__grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-5);
+    padding: var(--space-5);
+    background: var(--paper-2);
+  }
+
+  .row-detail__block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .row-detail__note {
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.4;
+  }
+
+  .row-detail__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+    padding: var(--space-4) var(--space-5);
+    background: var(--paper-2);
+    border-top: 1px solid var(--rule);
+  }
+
+  .row-detail__source {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    font-size: 13px;
+    flex-wrap: wrap;
+  }
+
+  .row-detail__checked {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  .row-detail__unverified-note {
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+
+  .row-detail__ctas {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .row-detail__link {
+    font-size: 13px;
+  }
+
+  .row-detail__cta {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--ink);
+    border-radius: var(--radius);
+    padding: 6px 10px;
+    text-decoration: none;
+  }
+
+  .row-detail__cta:hover,
+  .row-detail__cta:focus-visible {
+    background: var(--signal);
+    border-color: var(--signal);
+    color: white;
+  }
+
+  @media (max-width: 860px) {
+    .row-detail__grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .row-detail__grid {
+      grid-template-columns: 1fr;
+      padding: var(--space-4);
+    }
+
+    .row-detail__footer {
+      padding: var(--space-4);
+    }
+  }
+</style>

@@ -1,0 +1,31 @@
+:root {
+  /* color */
+  --paper: #EDEFEA;
+  --paper-2: #F7F8F5;
+  --ink: #15181B;
+  --ink-soft: #5C6560;
+  --rule: #D2D7CC;
+  --signal: #2B3FEF;
+  --signal-soft: #E2E5FD;
+  --live: #1F7A4D;
+  --live-soft: #DCEDE3;
+  --gap: #B9410F;
+  --gap-soft: #F6E2D8;
+  --radius: 3px;
+
+  /* type */
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", monospace;
+
+  /* layout */
+  --content-max: 1180px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+}

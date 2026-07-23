@@ -1,0 +1,70 @@
+---
+interface Props {
+  payoutUsd: number | null;
+  payoutStructure: string | null;
+  compact?: boolean;
+}
+
+const { payoutUsd, payoutStructure, compact = false } = Astro.props;
+
+const formatted =
+  payoutUsd !== null
+    ? payoutUsd.toLocaleString("en-US", {
+        style: "currency",
+        currency: "USD",
+        maximumFractionDigits: payoutUsd >= 100 ? 0 : 2,
+      })
+    : null;
+---
+
+<div class:list={["payout", { "payout--compact": compact }]}>
+  {
+    formatted !== null ? (
+      <>
+        <span class="payout__figure">{formatted}</span>
+        <span class="payout__unit label-mono">Per referral</span>
+      </>
+    ) : (
+      <span class="payout__structure">{payoutStructure ?? "Not published"}</span>
+    )
+  }
+</div>
+
+<style>
+  .payout {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .payout__figure {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 28px;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .payout--compact .payout__figure {
+    font-size: 20px;
+  }
+
+  .payout__unit {
+    color: var(--ink-soft);
+  }
+
+  .payout__structure {
+    font-family: var(--font-body);
+    font-weight: 400;
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--ink-soft);
+    max-width: 32ch;
+  }
+
+  .payout--compact .payout__structure {
+    font-size: 13px;
+    max-width: 22ch;
+  }
+</style>
