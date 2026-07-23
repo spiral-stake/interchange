@@ -1,31 +1,13 @@
 ---
-import { programs, type Trigger, type PayoutSpeed, type Custody } from "../data/programs";
+import { programs, triggerLabels, payoutSpeedLabels, custodyLabels } from "../data/programs";
 
 const regions = Array.from(new Set(programs.flatMap((p) => p.userGeo))).sort((a, b) =>
   a.localeCompare(b),
 );
 
-const triggerOptions: { value: Trigger; label: string }[] = [
-  { value: "signup", label: "Signup" },
-  { value: "kyc", label: "KYC" },
-  { value: "activation", label: "Card activation" },
-  { value: "spend", label: "Qualifying spend" },
-  { value: "volume", label: "Referred volume" },
-];
-
-const speedOptions: { value: PayoutSpeed; label: string }[] = [
-  { value: "instant", label: "Instant" },
-  { value: "weekly", label: "Weekly" },
-  { value: "monthly", label: "Monthly" },
-  { value: "net30", label: "Net 30" },
-  { value: "unknown", label: "Not published" },
-];
-
-const custodyOptions: { value: Custody; label: string }[] = [
-  { value: "custodial", label: "Custodial" },
-  { value: "non-custodial", label: "Non-custodial" },
-  { value: "hybrid", label: "Hybrid" },
-];
+const triggerOptions = Object.entries(triggerLabels);
+const speedOptions = Object.entries(payoutSpeedLabels);
+const custodyOptions = Object.entries(custodyLabels);
 ---
 
 <form class="wrap filter-bar" id="filter-bar" aria-label="Filter and sort programs">
@@ -46,7 +28,7 @@ const custodyOptions: { value: Custody; label: string }[] = [
     <label for="f-pays" class="label-mono">Pays on</label>
     <select id="f-pays" name="pays">
       <option value="">Any trigger</option>
-      {triggerOptions.map((t) => <option value={t.value}>{t.label}</option>)}
+      {triggerOptions.map(([value, label]) => <option value={value}>{label}</option>)}
     </select>
   </div>
 
@@ -54,7 +36,7 @@ const custodyOptions: { value: Custody; label: string }[] = [
     <label for="f-speed" class="label-mono">Payout speed</label>
     <select id="f-speed" name="speed">
       <option value="">Any speed</option>
-      {speedOptions.map((s) => <option value={s.value}>{s.label}</option>)}
+      {speedOptions.map(([value, label]) => <option value={value}>{label}</option>)}
     </select>
   </div>
 
@@ -71,7 +53,7 @@ const custodyOptions: { value: Custody; label: string }[] = [
     <label for="f-custody" class="label-mono">Custody</label>
     <select id="f-custody" name="custody">
       <option value="">Any custody</option>
-      {custodyOptions.map((c) => <option value={c.value}>{c.label}</option>)}
+      {custodyOptions.map(([value, label]) => <option value={value}>{label}</option>)}
     </select>
   </div>
 

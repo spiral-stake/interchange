@@ -1,5 +1,5 @@
 ---
-import type { Program } from "../data/programs";
+import { type Program, payoutSpeedLabels, custodyLabels } from "../data/programs";
 import Badge from "./Badge.astro";
 import PayoutFigure from "./PayoutFigure.astro";
 import FrictionMeter from "./FrictionMeter.astro";
@@ -18,7 +18,7 @@ const paysOn = p.triggerText ?? "Not published";
 const attribution = p.attributionWindow ?? "Not published";
 const payout =
   p.payoutSpeed && p.payoutSpeed !== "unknown"
-    ? [p.payoutSpeed, p.payoutCurrency].filter(Boolean).join(" · ")
+    ? [payoutSpeedLabels[p.payoutSpeed], p.payoutCurrency].filter(Boolean).join(" · ")
     : "Not published";
 ---
 
@@ -99,7 +99,9 @@ const payout =
       <div class="row-detail__block">
         <span class="label-mono">Payout</span>
         <p class="row-detail__note">
-          {p.payoutSpeed && p.payoutSpeed !== "unknown" ? p.payoutSpeed : "Speed not published"}
+          {p.payoutSpeed && p.payoutSpeed !== "unknown"
+            ? payoutSpeedLabels[p.payoutSpeed]
+            : "Speed not published"}
         </p>
         <p class="row-detail__note">{p.payoutCurrency ?? "Not published"}</p>
         <p class="row-detail__note">Minimum: {p.payoutMinimum ?? "Not published"}</p>
@@ -108,7 +110,7 @@ const payout =
       <div class="row-detail__block">
         <span class="label-mono">Context</span>
         <p class="row-detail__note">
-          Custody: {p.custody ?? "Not published"}
+          Custody: {p.custody ? custodyLabels[p.custody] : "Not published"}
         </p>
         {p.exclusions && <p class="row-detail__note">Excludes: {p.exclusions}</p>}
         {p.notes && <p class="row-detail__note">{p.notes}</p>}
