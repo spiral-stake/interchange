@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import Masthead from "../components/Masthead.astro";
+import FilterBar from "../components/FilterBar.astro";
 import ProgramRow from "../components/ProgramRow.astro";
 import { programs } from "../data/programs";
 
@@ -12,6 +13,8 @@ const columns = ["Program", "Per referral", "Steps to money", "Pays on", "Attrib
   description="What each crypto card and neobank referral program actually pays, what has to happen before you see a dollar, and how you get paid."
 >
   <Masthead />
+
+  <FilterBar />
 
   <section class="wrap table-section" aria-labelledby="table-heading">
     <h2 id="table-heading" class="visually-hidden">Referral programs</h2>
@@ -29,6 +32,18 @@ const columns = ["Program", "Per referral", "Steps to money", "Pays on", "Attrib
           {programs.map((p, i) => (
             <ProgramRow program={p} index={i} />
           ))}
+          <tr class="empty-row" hidden>
+            <td class="empty-row__cell" colspan="6">
+              <p class="empty-row__title">No programs match this filter combination.</p>
+              <p class="empty-row__hint">
+                Widen the region filter or clear the search text — ten programs are tracked in
+                total, and most are still unverified.{" "}
+                <button type="button" id="empty-clear" class="empty-row__clear">
+                  Clear all filters
+                </button>
+              </p>
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -59,6 +74,37 @@ const columns = ["Program", "Per referral", "Steps to money", "Pays on", "Attrib
     border-bottom: 1px solid var(--rule);
     background: var(--paper-2);
     white-space: nowrap;
+  }
+
+  .empty-row__cell {
+    padding: var(--space-6) var(--space-5);
+    text-align: left;
+  }
+
+  .empty-row__title {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: var(--space-2);
+  }
+
+  .empty-row__hint {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+    max-width: 56ch;
+  }
+
+  .empty-row__clear {
+    color: var(--signal);
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
   }
 
   @media (max-width: 640px) {
@@ -123,6 +169,18 @@ const columns = ["Program", "Per referral", "Steps to money", "Pays on", "Attrib
     .rate-table :global(td.cell--program) {
       justify-content: flex-start;
       background: var(--paper-2);
+    }
+
+    .rate-table :global(tr.empty-row:not([hidden])) {
+      display: block;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      background: var(--paper);
+    }
+
+    .rate-table :global(td.empty-row__cell) {
+      display: block;
+      text-align: left;
     }
 
     .rate-table :global(td[data-label])::before {

@@ -1,0 +1,348 @@
+---
+import { programs, type Trigger, type PayoutSpeed, type Custody } from "../data/programs";
+
+const regions = Array.from(new Set(programs.flatMap((p) => p.userGeo))).sort((a, b) =>
+  a.localeCompare(b),
+);
+
+const triggerOptions: { value: Trigger; label: string }[] = [
+  { value: "signup", label: "Signup" },
+  { value: "kyc", label: "KYC" },
+  { value: "activation", label: "Card activation" },
+  { value: "spend", label: "Qualifying spend" },
+  { value: "volume", label: "Referred volume" },
+];
+
+const speedOptions: { value: PayoutSpeed; label: string }[] = [
+  { value: "instant", label: "Instant" },
+  { value: "weekly", label: "Weekly" },
+  { value: "monthly", label: "Monthly" },
+  { value: "net30", label: "Net 30" },
+  { value: "unknown", label: "Not published" },
+];
+
+const custodyOptions: { value: Custody; label: string }[] = [
+  { value: "custodial", label: "Custodial" },
+  { value: "non-custodial", label: "Non-custodial" },
+  { value: "hybrid", label: "Hybrid" },
+];
+---
+
+<form class="wrap filter-bar" id="filter-bar" aria-label="Filter and sort programs">
+  <div class="filter-bar__field filter-bar__field--search">
+    <label for="f-search" class="label-mono">Search</label>
+    <input id="f-search" name="q" type="search" placeholder="Program name…" autocomplete="off" />
+  </div>
+
+  <div class="filter-bar__field">
+    <label for="f-region" class="label-mono">Audience region</label>
+    <select id="f-region" name="region">
+      <option value="">All regions</option>
+      {regions.map((r) => <option value={r}>{r}</option>)}
+    </select>
+  </div>
+
+  <div class="filter-bar__field">
+    <label for="f-pays" class="label-mono">Pays on</label>
+    <select id="f-pays" name="pays">
+      <option value="">Any trigger</option>
+      {triggerOptions.map((t) => <option value={t.value}>{t.label}</option>)}
+    </select>
+  </div>
+
+  <div class="filter-bar__field">
+    <label for="f-speed" class="label-mono">Payout speed</label>
+    <select id="f-speed" name="speed">
+      <option value="">Any speed</option>
+      {speedOptions.map((s) => <option value={s.value}>{s.label}</option>)}
+    </select>
+  </div>
+
+  <div class="filter-bar__field">
+    <label for="f-kyc" class="label-mono">KYC</label>
+    <select id="f-kyc" name="kyc">
+      <option value="">Any</option>
+      <option value="required">Required</option>
+      <option value="none">Not required</option>
+    </select>
+  </div>
+
+  <div class="filter-bar__field">
+    <label for="f-custody" class="label-mono">Custody</label>
+    <select id="f-custody" name="custody">
+      <option value="">Any custody</option>
+      {custodyOptions.map((c) => <option value={c.value}>{c.label}</option>)}
+    </select>
+  </div>
+
+  <div class="filter-bar__field">
+    <label for="f-sort" class="label-mono">Sort</label>
+    <select id="f-sort" name="sort">
+      <option value="">Default order</option>
+      <option value="payout">Highest payout</option>
+      <option value="steps">Fewest steps to money</option>
+      <option value="verified">Recently verified</option>
+      <option value="name">Name (A–Z)</option>
+    </select>
+  </div>
+
+  <button type="reset" class="filter-bar__clear">Clear filters</button>
+</form>
+
+<script>
+  type SortKey = "" | "payout" | "steps" | "verified" | "name";
+
+  const form = document.querySelector<HTMLFormElement>("#filter-bar")!;
+  const searchInput = form.querySelector<HTMLInputElement>("#f-search")!;
+  const regionSelect = form.querySelector<HTMLSelectElement>("#f-region")!;
+  const paysSelect = form.querySelector<HTMLSelectElement>("#f-pays")!;
+  const speedSelect = form.querySelector<HTMLSelectElement>("#f-speed")!;
+  const kycSelect = form.querySelector<HTMLSelectElement>("#f-kyc")!;
+  const custodySelect = form.querySelector<HTMLSelectElement>("#f-custody")!;
+  const sortSelect = form.querySelector<HTMLSelectElement>("#f-sort")!;
+
+  const tbody = document.querySelector<HTMLTableSectionElement>(".rate-table tbody")!;
+  const emptyRow = document.querySelector<HTMLTableRowElement>(".empty-row")!;
+  const emptyClearButton = document.querySelector<HTMLButtonElement>("#empty-clear");
+
+  interface RowPair {
+    row: HTMLTableRowElement;
+    detail: HTMLTableRowElement;
+  }
+
+  const pairs: RowPair[] = Array.from(tbody.querySelectorAll<HTMLTableRowElement>("tr.row")).map(
+    (row) => ({ row, detail: row.nextElementSibling as HTMLTableRowElement }),
+  );
+
+  interface State {
+    q: string;
+    region: string;
+    pays: string;
+    speed: string;
+    kyc: string;
+    custody: string;
+    sort: SortKey;
+  }
+
+  function readStateFromUrl(): State {
+    const params = new URLSearchParams(location.search);
+    return {
+      q: params.get("q") ?? "",
+      region: params.get("region") ?? "",
+      pays: params.get("pays") ?? "",
+      speed: params.get("speed") ?? "",
+      kyc: params.get("kyc") ?? "",
+      custody: params.get("custody") ?? "",
+      sort: (params.get("sort") as SortKey) ?? "",
+    };
+  }
+
+  function applyStateToForm(state: State) {
+    searchInput.value = state.q;
+    regionSelect.value = state.region;
+    paysSelect.value = state.pays;
+    speedSelect.value = state.speed;
+    kycSelect.value = state.kyc;
+    custodySelect.value = state.custody;
+    sortSelect.value = state.sort;
+  }
+
+  function readStateFromForm(): State {
+    return {
+      q: searchInput.value.trim(),
+      region: regionSelect.value,
+      pays: paysSelect.value,
+      speed: speedSelect.value,
+      kyc: kycSelect.value,
+      custody: custodySelect.value,
+      sort: sortSelect.value as SortKey,
+    };
+  }
+
+  function matches(pair: RowPair, state: State): boolean {
+    const d = pair.row.dataset;
+    if (state.q && !(d.name ?? "").toLowerCase().includes(state.q.toLowerCase())) return false;
+    if (state.region && !(d.region ?? "").split(",").includes(state.region)) return false;
+    if (state.pays && d.trigger !== state.pays) return false;
+    if (state.speed && d.speed !== state.speed) return false;
+    if (state.kyc === "required" && d.kyc !== "true") return false;
+    if (state.kyc === "none" && d.kyc !== "false") return false;
+    if (state.custody && d.custody !== state.custody) return false;
+    return true;
+  }
+
+  function sortPairs(list: RowPair[], sort: SortKey): RowPair[] {
+    if (!sort) return list;
+    return [...list]
+      .map((pair, i) => ({ pair, i }))
+      .sort((a, b) => {
+        if (sort === "name") {
+          return (a.pair.row.dataset.name ?? "").localeCompare(b.pair.row.dataset.name ?? "");
+        }
+        if (sort === "payout") {
+          const av = a.pair.row.dataset.payout ? Number(a.pair.row.dataset.payout) : null;
+          const bv = b.pair.row.dataset.payout ? Number(b.pair.row.dataset.payout) : null;
+          if (av === null && bv === null) return a.i - b.i;
+          if (av === null) return 1;
+          if (bv === null) return -1;
+          return bv - av;
+        }
+        if (sort === "steps") {
+          const av = a.pair.row.dataset.steps ? Number(a.pair.row.dataset.steps) : null;
+          const bv = b.pair.row.dataset.steps ? Number(b.pair.row.dataset.steps) : null;
+          if (av === null && bv === null) return a.i - b.i;
+          if (av === null) return 1;
+          if (bv === null) return -1;
+          return av - bv;
+        }
+        if (sort === "verified") {
+          const av = a.pair.row.dataset.checked || null;
+          const bv = b.pair.row.dataset.checked || null;
+          if (av === null && bv === null) return a.i - b.i;
+          if (av === null) return 1;
+          if (bv === null) return -1;
+          return bv.localeCompare(av);
+        }
+        return a.i - b.i;
+      })
+      .map((x) => x.pair);
+  }
+
+  function syncUrl(state: State) {
+    const url = new URL(location.href);
+    const qp = url.searchParams;
+    const setOrDelete = (key: string, value: string) => {
+      if (value) qp.set(key, value);
+      else qp.delete(key);
+    };
+    setOrDelete("q", state.q);
+    setOrDelete("region", state.region);
+    setOrDelete("pays", state.pays);
+    setOrDelete("speed", state.speed);
+    setOrDelete("kyc", state.kyc);
+    setOrDelete("custody", state.custody);
+    setOrDelete("sort", state.sort);
+    const query = qp.toString();
+    history.replaceState(null, "", query ? `${url.pathname}?${query}` : url.pathname);
+  }
+
+  let isFirstRender = true;
+
+  function render() {
+    const state = readStateFromForm();
+    const sorted = sortPairs(pairs, state.sort);
+
+    // Reordering moves each <tr> in the DOM, which would replay the page-load
+    // fade-in on every filter/sort change. The entrance animation only makes
+    // sense once, on first paint, so it's disabled from the second render on.
+    if (!isFirstRender) {
+      for (const pair of pairs) pair.row.style.animation = "none";
+    }
+    isFirstRender = false;
+
+    let visibleCount = 0;
+    for (const pair of sorted) {
+      const ok = matches(pair, state);
+      pair.row.style.display = ok ? "" : "none";
+      pair.detail.style.display = ok ? "" : "none";
+      if (ok) visibleCount += 1;
+      tbody.appendChild(pair.row);
+      tbody.appendChild(pair.detail);
+    }
+    tbody.appendChild(emptyRow);
+    emptyRow.hidden = visibleCount > 0;
+
+    syncUrl(state);
+  }
+
+  applyStateToForm(readStateFromUrl());
+  render();
+
+  form.addEventListener("input", render);
+  form.addEventListener("change", render);
+  form.addEventListener("reset", () => requestAnimationFrame(render));
+  emptyClearButton?.addEventListener("click", () => {
+    form.reset();
+    render();
+  });
+
+  window.addEventListener("popstate", () => {
+    applyStateToForm(readStateFromUrl());
+    render();
+  });
+</script>
+
+<style>
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-4) var(--space-5);
+    padding-block: var(--space-5);
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: var(--space-5);
+  }
+
+  .filter-bar__field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 140px;
+  }
+
+  .filter-bar__field--search {
+    flex: 1 1 200px;
+  }
+
+  .filter-bar select,
+  .filter-bar input[type="search"] {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--paper-2);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 7px 8px;
+    min-height: 34px;
+  }
+
+  .filter-bar select:hover,
+  .filter-bar input[type="search"]:hover {
+    border-color: var(--ink-soft);
+  }
+
+  .filter-bar__clear {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+    background: transparent;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 8px 10px;
+    cursor: pointer;
+    height: fit-content;
+  }
+
+  .filter-bar__clear:hover,
+  .filter-bar__clear:focus-visible {
+    color: var(--ink);
+    border-color: var(--ink-soft);
+  }
+
+  @media (max-width: 640px) {
+    .filter-bar {
+      gap: var(--space-3);
+    }
+
+    .filter-bar__field {
+      min-width: 0;
+      flex: 1 1 45%;
+    }
+
+    .filter-bar__field--search {
+      flex-basis: 100%;
+    }
+  }
+</style>
